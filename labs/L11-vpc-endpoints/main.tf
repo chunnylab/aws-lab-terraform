@@ -9,9 +9,30 @@ terraform {
   }
 }
 
+locals {
+  use_floci = var.floci_endpoint != ""
+}
+
 provider "aws" {
   region  = var.aws_region
-  profile = var.aws_profile != "" ? var.aws_profile : null
+  profile = !local.use_floci && var.aws_profile != "" ? var.aws_profile : null
+
+  access_key                  = local.use_floci ? var.floci_account_id : null
+  secret_key                  = local.use_floci ? "test" : null
+  skip_credentials_validation = local.use_floci
+  skip_metadata_api_check     = local.use_floci
+  skip_requesting_account_id  = local.use_floci
+  s3_use_path_style           = local.use_floci
+
+  endpoints {
+    ec2            = local.use_floci ? var.floci_endpoint : null
+    s3             = local.use_floci ? var.floci_endpoint : null
+    dynamodb       = local.use_floci ? var.floci_endpoint : null
+    iam            = local.use_floci ? var.floci_endpoint : null
+    sts            = local.use_floci ? var.floci_endpoint : null
+    ssm            = local.use_floci ? var.floci_endpoint : null
+    cloudwatchlogs = local.use_floci ? var.floci_endpoint : null
+  }
 
   default_tags {
     tags = {
@@ -33,7 +54,7 @@ module "bastion_pair" {
   aws_region        = var.aws_region
   public_key        = var.public_key
   admin_cidr        = var.admin_cidr
-  enable_eic_prefix = true
+  enable_eic_prefix = coalesce(var.enable_eic_prefix, !local.use_floci)
   create_iam_role   = true
 }
 

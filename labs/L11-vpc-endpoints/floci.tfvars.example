@@ -1,0 +1,13 @@
+# Copy this file to floci.tfvars (git-ignored) and replace public_key with your own SSH public key.
+# You can create new ssh key recommand this command : ssh-keygen -t ed25519 -N "" -f ~/.ssh/floci_lab
+# and if you don't know where is the public key is there : cat ~/.ssh/floci_lab.pub
+# Run with a dedicated Terraform workspace so Floci state never mixes with real AWS state:
+#   terraform workspace select -or-create floci
+#   terraform plan  -var-file=floci.tfvars
+#   terraform apply -var-file=floci.tfvars
+
+floci_endpoint   = "http://100.79.193.71:4566" # Use http://localhost:4566 if running Floci on the same machine
+floci_account_id = "111111111111"              # 12-digit ID isolates L11 resources from other labs
+aws_region       = "ap-southeast-1"
+admin_cidr       = "100.79.193.71/32"
+public_key       = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIReplaceWithYourOwnPublicKeyHere your@email"
