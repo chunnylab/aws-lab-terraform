@@ -11,6 +11,26 @@ terraform {
 
 locals {
   use_floci = var.floci_endpoint != ""
+
+  # Floci's minimal AL2023 container does not ship with awscli, and sshd drops
+  # Docker env vars. Real AWS AL2023 AMIs already include awscli (and L11's
+  # private subnet has no internet route in Stage 1), so only run this on Floci.
+  floci_bootstrap_script = <<-EOF
+    #!/bin/bash
+    set -euo pipefail
+    dnf install -y awscli >/var/log/floci-userdata.log 2>&1
+    printf '%s\n' \
+      'export AWS_ENDPOINT_URL=http://floci:4566' \
+      'export AWS_DEFAULT_REGION=${var.aws_region}' \
+      'export AWS_REGION=${var.aws_region}' \
+      'export AWS_ACCESS_KEY_ID=${var.floci_account_id}' \
+      'export AWS_SECRET_ACCESS_KEY=test' \
+      >/etc/profile.d/floci.sh
+    chmod 644 /etc/profile.d/floci.sh
+    echo "ec2" >> instancefile.txt
+  EOF
+
+  floci_user_data = local.use_floci ? local.floci_bootstrap_script : null
 }
 
 provider "aws" {
@@ -56,6 +76,7 @@ module "bastion_pair" {
   admin_cidr        = var.admin_cidr
   enable_eic_prefix = coalesce(var.enable_eic_prefix, !local.use_floci)
   create_iam_role   = true
+  user_data         = local.floci_user_data
 }
 
 output "vpc_id" {

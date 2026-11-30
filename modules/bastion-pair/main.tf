@@ -231,6 +231,8 @@ resource "aws_instance" "bastion" {
   associate_public_ip_address = true
   key_name                    = aws_key_pair.this.key_name
   vpc_security_group_ids      = [aws_security_group.bastion.id]
+  user_data                   = var.user_data
+  user_data_replace_on_change = var.user_data != null
 
   tags = {
     Name = "${var.name_prefix}-ec2-bastion"
@@ -238,11 +240,13 @@ resource "aws_instance" "bastion" {
 }
 
 resource "aws_instance" "private" {
-  ami                    = nonsensitive(data.aws_ssm_parameter.al2023.value)
-  instance_type          = "t3.micro"
-  subnet_id              = aws_subnet.private.id
-  key_name               = aws_key_pair.this.key_name
-  vpc_security_group_ids = [aws_security_group.private.id]
+  ami                         = nonsensitive(data.aws_ssm_parameter.al2023.value)
+  instance_type               = "t3.micro"
+  subnet_id                   = aws_subnet.private.id
+  key_name                    = aws_key_pair.this.key_name
+  vpc_security_group_ids      = [aws_security_group.private.id]
+  user_data                   = var.user_data
+  user_data_replace_on_change = var.user_data != null
 
   iam_instance_profile = var.create_iam_role ? aws_iam_instance_profile.private_readonly[0].name : null
 

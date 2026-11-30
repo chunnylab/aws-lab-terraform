@@ -52,3 +52,9 @@ variable "create_iam_role" {
   type        = bool
   default     = false
 }
+
+variable "user_data" {
+  description = "Optional cloud-init / shell script passed to both EC2 instances (e.g. bootstrap awscli on Floci). Null by default so real AWS instances stay untouched."
+  type        = string
+  default     = null
+}
